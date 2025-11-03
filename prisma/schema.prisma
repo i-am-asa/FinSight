@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String              @id @default(cuid())
+  email        String              @unique
+  name         String?
+  riskProfile  String?             // safe / moderate / aggressive
+  goalType     String?             // dividend_income / growth / balanced
+  timeHorizon  String?             // short_term / medium_term / long_term
+  createdAt    DateTime            @default(now())
+  
+  positions          Position[]
+  cashBalance        CashBalance?
+  conversationEntries ConversationEntry[]
+}
+
+model Position {
+  id              String   @id @default(cuid())
+  ticker          String
+  displayName     String
+  sharesOwned     Float
+  avgCostPerShare Float
+  sector          String?  // Legacy field, kept for backwards compatibility
+  sectorRaw       String?  // Raw sector from provider (e.g., "Communication Services")
+  sectorFinSight  String?  // AI-classified FinSight sector bucket
+  assetType       String?  // stock / ETF / REIT / other
+  accountType     String?  // taxable / retirement / etc.
+  intentTag       String?  // growth / dividend / speculative / income_stability
+  userId          String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([ticker])
+}
+
+model CashBalance {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  amount    Float    @default(0)
+  updatedAt DateTime @updatedAt
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ConversationEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  question  String
+  answer    String
+  modelUsed String
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([createdAt])
+}
+
